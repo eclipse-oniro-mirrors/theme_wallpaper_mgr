@@ -1112,6 +1112,10 @@ ErrCode WallpaperService::On(const std::string &type, const sptr<IWallpaperEvent
         HILOG_ERROR("WallpaperService::On listener is null.");
         return E_DEAL_FAILED;
     }
+    if (type != WALLPAPER_CHANGE && type != COLOR_CHANGE) {
+        HILOG_ERROR("On err Type: %{public}s", type.c_str());
+        return E_DEAL_FAILED;
+    }
     if (type == WALLPAPER_CHANGE && !IsSystemApp()) {
         HILOG_ERROR("current app is not SystemApp.");
         return E_NOT_SYSTEM_APP;
@@ -1125,6 +1129,10 @@ ErrCode WallpaperService::Off(const std::string &type, const sptr<IWallpaperEven
 {
     HILOG_DEBUG("WallpaperService::Off in.");
     (void)listener;
+    if (type != WALLPAPER_CHANGE && type != COLOR_CHANGE) {
+        HILOG_ERROR("On err Type: %{public}s", type.c_str());
+        return E_DEAL_FAILED;
+    }
     if (type == WALLPAPER_CHANGE && !IsSystemApp()) {
         HILOG_ERROR("current app is not SystemApp.");
         return E_NOT_SYSTEM_APP;
@@ -1136,6 +1144,9 @@ ErrCode WallpaperService::Off(const std::string &type, const sptr<IWallpaperEven
         if (it != iter->second.end()) {
             it->second = nullptr;
             iter->second.erase(it);
+            if (iter->second.empty()) {
+                wallpaperEventMap_.erase(iter);
+            }
         }
     }
     return NO_ERROR;
