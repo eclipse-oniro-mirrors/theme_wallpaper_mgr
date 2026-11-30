@@ -1133,7 +1133,7 @@ ErrCode WallpaperService::Off(const std::string &type, const sptr<IWallpaperEven
     HILOG_DEBUG("WallpaperService::Off in.");
     (void)listener;
     if (type != WALLPAPER_CHANGE && type != COLOR_CHANGE) {
-        HILOG_ERROR("On err Type: %{public}s", type.c_str());
+        HILOG_ERROR("Off err Type: %{public}s", type.c_str());
         return E_DEAL_FAILED;
     }
     if (type == WALLPAPER_CHANGE && !IsSystemApp()) {
