@@ -2035,7 +2035,322 @@ HWTEST_F(WallpaperTest, WallpaperTest_StateAtomic001, TestSize.Level1)
         WallpaperService::ServiceRunningState::STATE_NOT_START) << "Failed to State";
 }
 /*********************   Wallpaper_service   *********************/
+/*********************   On & Off Branch Coverage   *********************/
+/**
+ * @tc.name: On003
+ * @tc.desc: On with invalid event type, expect E_DEAL_FAILED (type check true branch).
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(WallpaperTest, On003, TestSize.Level1)
+{
+    HILOG_INFO("On003 begin");
+    std::shared_ptr<WallpaperService> wallpaperService = std::make_shared<WallpaperService>();
+    auto testListener = std::make_shared<WallpaperEventListenerTestImpl>();
+    sptr<IWallpaperEventListener> ipcListener = new WallpaperEventListenerClient(testListener);
+    auto ret = wallpaperService->On("invalidType", ipcListener);
+    EXPECT_EQ(ret, E_DEAL_FAILED);
+}
 
+/**
+ * @tc.name: On004
+ * @tc.desc: On with wallpaperChange type, first sub-condition false.
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(WallpaperTest, On004, TestSize.Level1)
+{
+    HILOG_INFO("On004 begin");
+    auto listener = std::make_shared<WallpaperEventListenerTestImpl>();
+    auto status = WallpaperManager::GetInstance().On("wallpaperChange", listener);
+    EXPECT_EQ(status, E_OK);
+    auto offSubStatus = WallpaperManager::GetInstance().Off("wallpaperChange", listener);
+    EXPECT_EQ(offSubStatus, E_OK);
+}
+
+/**
+ * @tc.name: On005
+ * @tc.desc: On with colorChange type, second sub-condition false.
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(WallpaperTest, On005, TestSize.Level1)
+{
+    HILOG_INFO("On005 begin");
+    auto listener = std::make_shared<WallpaperEventListenerTestImpl>();
+    auto status = WallpaperManager::GetInstance().On("colorChange", listener);
+    EXPECT_EQ(status, E_OK);
+    auto offSubStatus = WallpaperManager::GetInstance().Off("colorChange", listener);
+    EXPECT_EQ(offSubStatus, E_OK);
+}
+
+/**
+ * @tc.name: On006
+ * @tc.desc: On with wallpaperChange type directly, covers type check first sub-condition false and IsSystemApp true.
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(WallpaperTest, On006, TestSize.Level1)
+{
+    HILOG_INFO("On006 begin");
+    std::shared_ptr<WallpaperService> wallpaperService = std::make_shared<WallpaperService>();
+    auto testListener = std::make_shared<WallpaperEventListenerTestImpl>();
+    sptr<IWallpaperEventListener> ipcListener = new WallpaperEventListenerClient(testListener);
+    auto ret = wallpaperService->On("wallpaperChange", ipcListener);
+    EXPECT_EQ(ret, NO_ERROR);
+    EXPECT_NE(wallpaperService->wallpaperEventMap_.find("wallpaperChange"), wallpaperService->wallpaperEventMap_.end());
+    wallpaperService->Off("wallpaperChange", ipcListener);
+}
+
+/**
+ * @tc.name: On007
+ * @tc.desc: On with colorChange type directly, covers type check second sub-condition false.
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(WallpaperTest, On007, TestSize.Level1)
+{
+    HILOG_INFO("On007 begin");
+    std::shared_ptr<WallpaperService> wallpaperService = std::make_shared<WallpaperService>();
+    auto testListener = std::make_shared<WallpaperEventListenerTestImpl>();
+    sptr<IWallpaperEventListener> ipcListener = new WallpaperEventListenerClient(testListener);
+    auto ret = wallpaperService->On("colorChange", ipcListener);
+    EXPECT_EQ(ret, NO_ERROR);
+    EXPECT_NE(wallpaperService->wallpaperEventMap_.find("colorChange"), wallpaperService->wallpaperEventMap_.end());
+    wallpaperService->Off("colorChange", ipcListener);
+}
+
+/**
+ * @tc.name: On008
+ * @tc.desc: On with wallpaperChange type and non-system-app token, expect E_NOT_SYSTEM_APP.
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(WallpaperTest, On008, TestSize.Level1)
+{
+    HILOG_INFO("On008 begin");
+    std::shared_ptr<WallpaperService> wallpaperService = std::make_shared<WallpaperService>();
+    auto testListener = std::make_shared<WallpaperEventListenerTestImpl>();
+    sptr<IWallpaperEventListener> ipcListener = new WallpaperEventListenerClient(testListener);
+    uint64_t savedToken = GetSelfTokenID();
+    SetSelfTokenID(selfTokenID_);
+    auto ret = wallpaperService->On("wallpaperChange", ipcListener);
+    EXPECT_EQ(ret, E_NOT_SYSTEM_APP);
+    SetSelfTokenID(savedToken);
+}
+
+/**
+ * @tc.name: Off003
+ * @tc.desc: Off removes last listener, map entry erased (empty=true branch).
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(WallpaperTest, Off003, TestSize.Level1)
+{
+    HILOG_INFO("Off003 begin");
+    std::shared_ptr<WallpaperService> wallpaperService = std::make_shared<WallpaperService>();
+    sptr<IWallpaperEventListener> listener;
+    int32_t tokenID = static_cast<int32_t>(IPCSkeleton::GetCallingTokenID());
+    wallpaperService->wallpaperEventMap_["colorChange"][tokenID] = listener;
+    auto ret = wallpaperService->Off("colorChange", listener);
+    EXPECT_EQ(ret, NO_ERROR);
+    EXPECT_EQ(wallpaperService->wallpaperEventMap_.find("colorChange"), wallpaperService->wallpaperEventMap_.end());
+}
+
+/**
+ * @tc.name: Off004
+ * @tc.desc: Off removes the calling token while another token's entry remains (empty=false branch).
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(WallpaperTest, Off004, TestSize.Level1)
+{
+    HILOG_INFO("Off004 begin");
+    std::shared_ptr<WallpaperService> wallpaperService = std::make_shared<WallpaperService>();
+    sptr<IWallpaperEventListener> listener;
+    int32_t tokenID = static_cast<int32_t>(IPCSkeleton::GetCallingTokenID());
+    wallpaperService->wallpaperEventMap_["colorChange"][tokenID] = listener;
+    wallpaperService->wallpaperEventMap_["colorChange"][tokenID + 1] = listener;
+    auto ret = wallpaperService->Off("colorChange", listener);
+    EXPECT_EQ(ret, NO_ERROR);
+    EXPECT_NE(wallpaperService->wallpaperEventMap_.find("colorChange"), wallpaperService->wallpaperEventMap_.end());
+    EXPECT_EQ(wallpaperService->wallpaperEventMap_["colorChange"].size(), 1u);
+}
+
+/**
+ * @tc.name: Off005
+ * @tc.desc: Off with type not in map, outer if false branch.
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(WallpaperTest, Off005, TestSize.Level1)
+{
+    HILOG_INFO("Off005 begin");
+    std::shared_ptr<WallpaperService> wallpaperService = std::make_shared<WallpaperService>();
+    sptr<IWallpaperEventListener> listener;
+    auto ret = wallpaperService->Off("colorChange", listener);
+    EXPECT_EQ(ret, NO_ERROR);
+    EXPECT_TRUE(wallpaperService->wallpaperEventMap_.empty());
+}
+
+/**
+ * @tc.name: Off006
+ * @tc.desc: Off with token not found in listener map, inner if false branch.
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(WallpaperTest, Off006, TestSize.Level1)
+{
+    HILOG_INFO("Off006 begin");
+    std::shared_ptr<WallpaperService> wallpaperService = std::make_shared<WallpaperService>();
+    sptr<IWallpaperEventListener> listener;
+    int32_t otherTokenID = static_cast<int32_t>(IPCSkeleton::GetCallingTokenID()) + 100;
+    wallpaperService->wallpaperEventMap_["colorChange"][otherTokenID] = listener;
+    auto ret = wallpaperService->Off("colorChange", listener);
+    EXPECT_EQ(ret, NO_ERROR);
+    EXPECT_NE(wallpaperService->wallpaperEventMap_.find("colorChange"), wallpaperService->wallpaperEventMap_.end());
+    EXPECT_EQ(wallpaperService->wallpaperEventMap_["colorChange"].size(), 1u);
+}
+
+/**
+ * @tc.name: Off007
+ * @tc.desc: Off with invalid event type, expect E_DEAL_FAILED (type check true branch).
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(WallpaperTest, Off007, TestSize.Level1)
+{
+    HILOG_INFO("Off007 begin");
+    std::shared_ptr<WallpaperService> wallpaperService = std::make_shared<WallpaperService>();
+    sptr<IWallpaperEventListener> listener;
+    auto ret = wallpaperService->Off("invalidType", listener);
+    EXPECT_EQ(ret, E_DEAL_FAILED);
+}
+
+/**
+ * @tc.name: Off008
+ * @tc.desc: Off with wallpaperChange type directly, covers Off type check first sub-condition false and IsSystemApp
+ * true.
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(WallpaperTest, Off008, TestSize.Level1)
+{
+    HILOG_INFO("Off008 begin");
+    std::shared_ptr<WallpaperService> wallpaperService = std::make_shared<WallpaperService>();
+    sptr<IWallpaperEventListener> listener;
+    int32_t tokenID = static_cast<int32_t>(IPCSkeleton::GetCallingTokenID());
+    wallpaperService->wallpaperEventMap_["wallpaperChange"][tokenID] = listener;
+    auto ret = wallpaperService->Off("wallpaperChange", listener);
+    EXPECT_EQ(ret, NO_ERROR);
+    EXPECT_EQ(wallpaperService->wallpaperEventMap_.find("wallpaperChange"), wallpaperService->wallpaperEventMap_.end());
+}
+
+/**
+ * @tc.name: Off009
+ * @tc.desc: Off with wallpaperChange type and non-system-app token, expect E_NOT_SYSTEM_APP.
+ * @tc.type: FUNC
+ * @tc.require:
+ * @tc.author:
+ */
+HWTEST_F(WallpaperTest, Off009, TestSize.Level1)
+{
+    HILOG_INFO("Off009 begin");
+    std::shared_ptr<WallpaperService> wallpaperService = std::make_shared<WallpaperService>();
+    sptr<IWallpaperEventListener> listener;
+    uint64_t savedToken = GetSelfTokenID();
+    SetSelfTokenID(selfTokenID_);
+    auto ret = wallpaperService->Off("wallpaperChange", listener);
+    EXPECT_EQ(ret, E_NOT_SYSTEM_APP);
+    SetSelfTokenID(savedToken);
+}
+
+/**
+ * @tc.name: GetImageSize_Normal001
+ * @tc.desc: GetImageSize with valid non-empty file, all checks pass, return NO_ERROR.
+ * @tc.type: FUNC
+ */
+HWTEST_F(WallpaperTest, GetImageSize_Normal001, TestSize.Level0)
+{
+    HILOG_INFO("GetImageSize_Normal001 begin");
+    std::shared_ptr<WallpaperService> wallpaperService = std::make_shared<WallpaperService>();
+    std::string normalFile = "/data/test/theme/wallpaper/normal_for_size.jpg";
+    FILE *fp = fopen(normalFile.c_str(), "wb");
+    ASSERT_NE(fp, nullptr) << "Failed to create test file";
+    fputs("wallpaper test data", fp);
+    fclose(fp);
+    int32_t userId = DEFAULT_USERID;
+    WallpaperData wallpaperData(userId, normalFile);
+    wallpaperService->systemWallpaperMap_.InsertOrAssign(userId, wallpaperData);
+    int32_t size = 0;
+    ErrorCode ret = wallpaperService->GetImageSize(userId, WALLPAPER_SYSTEM, size);
+    EXPECT_EQ(ret, NO_ERROR) << "3-param: valid file should return NO_ERROR";
+    EXPECT_GT(size, 0);
+    ret = wallpaperService->GetImageSize(userId, WALLPAPER_SYSTEM, size, NORMAL, PORT);
+    EXPECT_EQ(ret, NO_ERROR) << "5-param: valid file should return NO_ERROR";
+    EXPECT_GT(size, 0);
+    remove(normalFile.c_str());
+}
+
+/**
+ * @tc.name: CloseWallpaperInfoFd_ValidFd001
+ * @tc.desc: CloseWallpaperInfoFd with valid fd (fd >= 0), close branch taken, fd set to -1.
+ * @tc.type: FUNC
+ */
+HWTEST_F(WallpaperTest, CloseWallpaperInfoFd_ValidFd001, TestSize.Level1)
+{
+    HILOG_INFO("CloseWallpaperInfoFd_ValidFd001 begin");
+    std::shared_ptr<WallpaperService> wallpaperService = std::make_shared<WallpaperService>();
+    std::string tmpFile = "/data/test/theme/wallpaper/close_fd_test.tmp";
+    int32_t fd = open(tmpFile.c_str(), O_CREAT | O_RDWR, MODE);
+    ASSERT_GE(fd, 0) << "Failed to create test file";
+    std::vector<WallpaperPictureInfo> infos;
+    WallpaperPictureInfo info{};
+    info.foldState = FoldState::NORMAL;
+    info.rotateState = RotateState::PORT;
+    info.fd = fd;
+    info.length = 0;
+    infos.push_back(info);
+    wallpaperService->CloseWallpaperInfoFd(infos);
+    int fcntlRet = fcntl(fd, F_GETFD);
+    int savedErrno = errno;
+    EXPECT_EQ(fcntlRet, -1);
+    EXPECT_EQ(savedErrno, EBADF);
+    remove(tmpFile.c_str());
+}
+
+/**
+ * @tc.name: CloseWallpaperInfoFd_InvalidFd001
+ * @tc.desc: CloseWallpaperInfoFd with invalid fd (fd < 0), close branch not taken.
+ * @tc.type: FUNC
+ */
+HWTEST_F(WallpaperTest, CloseWallpaperInfoFd_InvalidFd001, TestSize.Level1)
+{
+    HILOG_INFO("CloseWallpaperInfoFd_InvalidFd001 begin");
+    std::shared_ptr<WallpaperService> wallpaperService = std::make_shared<WallpaperService>();
+    std::vector<WallpaperPictureInfo> infos;
+    WallpaperPictureInfo info{};
+    info.foldState = FoldState::NORMAL;
+    info.rotateState = RotateState::PORT;
+    info.fd = -1;
+    info.length = 0;
+    infos.push_back(info);
+    wallpaperService->CloseWallpaperInfoFd(infos);
+    EXPECT_EQ(infos[0].fd, -1);
+}
+/*********************   On & Off Branch Coverage   *********************/
 /*********************   GetImageSize   *********************/
 /**
  * @tc.name: GetImageSize_OverInt32Max001
