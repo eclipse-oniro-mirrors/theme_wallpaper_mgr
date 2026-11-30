@@ -60,6 +60,8 @@ ohos_source_set("wallpaper_service_proxy") {
   deps = [ ":wallpaperservice_interface" ]
   external_deps = [
     "ability_runtime:wantagent_innerkits",
+    "bounds_checking_function:libsec_shared",
+    "c_utils:utils",
     "hilog:libhilog",
     "ipc:ipc_single",
     "samgr:samgr_proxy",
@@ -76,6 +78,8 @@ ohos_shared_library("wallpapermanager") {
     cfi_cross_dso = true
     debug = false
   }
+
+  version_script = "libwallpapermanager.map"
 
   sources = [
     "src/wallpaper_event_listener_client.cpp",
@@ -97,6 +101,7 @@ ohos_shared_library("wallpapermanager") {
     "${utils_path}:wallpaper_utils",
   ]
   external_deps = [
+    "bounds_checking_function:libsec_shared",
     "c_utils:utils",
     "hilog:libhilog",
     "hitrace:hitrace_meter",
@@ -109,7 +114,7 @@ ohos_shared_library("wallpapermanager") {
     "window_manager:libdm",
   ]
   branch_protector_ret = "pac_ret"
-  branch_protector_ret = "bti"
+  branch_protector_frt = "bti"
   subsystem_name = "theme"
   innerapi_tags = [ "platformsdk" ]
   part_name = "wallpaper_mgr"
@@ -142,6 +147,7 @@ ohos_static_library("wallpapermanager_static") {
     debug = false
   }
   external_deps = [
+    "bounds_checking_function:libsec_shared",
     "c_utils:utils",
     "hilog:libhilog",
     "hitrace:hitrace_meter",

@@ -39,6 +39,8 @@ ohos_shared_library("wallpaperextensionability") {
     "-Os",
   ]
 
+  version_script = "libwallpaperextensionability.map"
+
   include_dirs = [
     "${wallpaper_path}/frameworks/native/include",
     "${wallpaper_path}/frameworks/kits/extension/include",
@@ -91,7 +93,7 @@ ohos_shared_library("wallpaperextensionability") {
     ubsan = true
   }
   branch_protector_ret = "pac_ret"
-  branch_protector_ret = "bti"
+  branch_protector_frt = "bti"
   subsystem_name = "theme"
   part_name = "wallpaper_mgr"
 }
@@ -104,6 +106,8 @@ ohos_shared_library("wallpaper_extension_module") {
     "-Os",
   ]
 
+  version_script = "libwallpaper_extension_module.map"
+
   sources = [ "${wallpaper_path}/frameworks/kits/extension/src/wallpaper_extension_module_loader.cpp" ]
 
   configs = [ ":ability_config" ]
@@ -114,6 +118,7 @@ ohos_shared_library("wallpaper_extension_module") {
     "ability_base:configuration",
     "ability_runtime:abilitykit_native",
     "ability_runtime:runtime",
+    "c_utils:utils",
     "hilog:libhilog",
     "ipc:ipc_napi",
     "ipc:ipc_single",
@@ -130,7 +135,7 @@ ohos_shared_library("wallpaper_extension_module") {
     ubsan = true
   }
   branch_protector_ret = "pac_ret"
-  branch_protector_ret = "bti"
+  branch_protector_frt = "bti"
   relative_install_dir = "extensionability/"
   subsystem_name = "theme"
   part_name = "wallpaper_mgr"

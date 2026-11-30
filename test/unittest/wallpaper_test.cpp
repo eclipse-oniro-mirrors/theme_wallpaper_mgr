@@ -21,6 +21,9 @@
 #include <gtest/gtest.h>
 
 #include <ctime>
+#include <fcntl.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 #include "accesstoken_kit.h"
 #include "directory_ex.h"
@@ -1001,9 +1004,13 @@ HWTEST_F(WallpaperTest, SetWallpaper001, TestSize.Level0)
 {
     HILOG_INFO("SetWallpaper001  begin");
     std::shared_ptr<WallpaperService> wallpaperService = std::make_shared<WallpaperService>();
-    ErrCode wallpaperErrorCode = wallpaperService->SetWallpaper(0, 0, -1);
+    int32_t fd = open(URI, O_RDONLY);
+    ASSERT_GE(fd, 0) << "Failed to open test file";
+    ErrCode wallpaperErrorCode = wallpaperService->SetWallpaper(fd, 0, -1);
     EXPECT_EQ(wallpaperErrorCode, E_PARAMETERS_INVALID) << "Failed to throw error";
-    wallpaperErrorCode = wallpaperService->SetWallpaper(0, 0, FOO_MAX_LEN);
+    fd = open(URI, O_RDONLY);
+    ASSERT_GE(fd, 0) << "Failed to open test file";
+    wallpaperErrorCode = wallpaperService->SetWallpaper(fd, 0, FOO_MAX_LEN);
 
     EXPECT_EQ(wallpaperErrorCode, E_PICTURE_OVERSIZED) << "Failed to throw error";
 }
@@ -1535,6 +1542,40 @@ HWTEST_F(WallpaperTest, SetAllWallpapers006, TestSize.Level0)
     EXPECT_EQ(wallpaperErrorCode, E_OK) << "Failed to SetAllWallpapers";
 }
 
+/**
+* @tc.name: SetAllWallpapers007
+* @tc.desc: SetAllWallpapers with non-system app throws E_NOT_SYSTEM_APP.
+* @tc.type: FUNC
+* @tc.require:
+*/
+HWTEST_F(WallpaperTest, SetAllWallpapers007, TestSize.Level1)
+{
+    HILOG_INFO("SetAllWallpapers007 begin");
+    std::vector<WallpaperInfo> wallpaperInfo;
+    wallpaperInfo.push_back(wallpaperInfo_normal_port);
+    wallpaperInfo.push_back(wallpaperInfo_normal_land);
+    MockHapToken mockHapToken("wallpaper_test_non_system_app", {}, false);
+    ErrorCode wallpaperErrorCode = WallpaperManager::GetInstance().SetAllWallpapers(wallpaperInfo, SYSTYEM);
+    EXPECT_EQ(wallpaperErrorCode, E_NOT_SYSTEM_APP) << "non-system app check failed";
+}
+
+/**
+* @tc.name: SetAllWallpapers008
+* @tc.desc: SetAllWallpapers with system app but no SET_WALLPAPER permission throws E_NO_PERMISSION.
+* @tc.type: FUNC
+* @tc.require:
+*/
+HWTEST_F(WallpaperTest, SetAllWallpapers008, TestSize.Level1)
+{
+    HILOG_INFO("SetAllWallpapers008 begin");
+    std::vector<WallpaperInfo> wallpaperInfo;
+    wallpaperInfo.push_back(wallpaperInfo_normal_port);
+    wallpaperInfo.push_back(wallpaperInfo_normal_land);
+    MockHapToken mockHapToken("wallpaper_test_no_permission", {}, true);
+    ErrorCode wallpaperErrorCode = WallpaperManager::GetInstance().SetAllWallpapers(wallpaperInfo, LOCKSCREEN);
+    EXPECT_EQ(wallpaperErrorCode, E_NO_PERMISSION) << "no permission check failed";
+}
+
 /*********************   SetAllWallpapers   *********************/
 
 /*********************   GetCorrespondWallpaper   *********************/
@@ -1856,7 +1897,7 @@ HWTEST_F(WallpaperTest, CreatePixelMapByFd001, TestSize.Level0)
     HILOG_INFO("CreatePixelMapByFd001 begin");
     std::shared_ptr<OHOS::Media::PixelMap> pixelMap;
     int32_t size = -1;
-    int32_t fd = 100;
+    int32_t fd = open("/dev/null", O_RDONLY);
     auto ret = WallpaperMgrService::WallpaperManager::GetInstance().CreatePixelMapByFd(fd, size, pixelMap);
     EXPECT_EQ(ret, static_cast<int32_t>(E_IMAGE_ERRCODE)) << "Failed to CreatePixelMapByFd";
 }
@@ -1872,7 +1913,7 @@ HWTEST_F(WallpaperTest, CreatePixelMapByFd002, TestSize.Level0)
     HILOG_INFO("CreatePixelMapByFd002 begin");
     std::shared_ptr<OHOS::Media::PixelMap> pixelMap;
     int32_t size = 104857601;
-    int32_t fd = 100;
+    int32_t fd = open("/dev/null", O_RDONLY);
     auto ret = WallpaperMgrService::WallpaperManager::GetInstance().CreatePixelMapByFd(fd, size, pixelMap);
     EXPECT_EQ(ret, static_cast<int32_t>(E_IMAGE_ERRCODE)) << "Failed to CreatePixelMapByFd";
 }
@@ -1891,6 +1932,34 @@ HWTEST_F(WallpaperTest, CreatePixelMapByFd003, TestSize.Level0)
     int32_t fd = -1;
     auto ret = WallpaperMgrService::WallpaperManager::GetInstance().CreatePixelMapByFd(fd, size, pixelMap);
     EXPECT_EQ(ret, static_cast<int32_t>(E_IMAGE_ERRCODE)) << "Failed to CreatePixelMapByFd";
+}
+
+/**
+* @tc.name: SetWallpaper_InvalidFd_NoAbort
+* @tc.desc: SetWallpaper with fd=-1, verify no fdsan abort triggered.
+* @tc.type: FUNC
+*/
+HWTEST_F(WallpaperTest, SetWallpaper_InvalidFd_NoAbort, TestSize.Level0)
+{
+    HILOG_INFO("SetWallpaper_InvalidFd_NoAbort begin");
+    std::shared_ptr<WallpaperService> wallpaperService = std::make_shared<WallpaperService>();
+    ErrCode wallpaperErrorCode = wallpaperService->SetWallpaper(-1, 0, -1);
+    EXPECT_EQ(wallpaperErrorCode, E_PARAMETERS_INVALID) << "Failed to throw error for invalid fd";
+}
+
+/**
+* @tc.name: CreatePixelMapByFd_InvalidFd_NoAbort
+* @tc.desc: CreatePixelMapByFd with fd=-1, verify no fdsan abort triggered.
+* @tc.type: FUNC
+*/
+HWTEST_F(WallpaperTest, CreatePixelMapByFd_InvalidFd_NoAbort, TestSize.Level0)
+{
+    HILOG_INFO("CreatePixelMapByFd_InvalidFd_NoAbort begin");
+    std::shared_ptr<OHOS::Media::PixelMap> pixelMap;
+    int32_t size = 1024;
+    int32_t fd = -1;
+    auto ret = WallpaperMgrService::WallpaperManager::GetInstance().CreatePixelMapByFd(fd, size, pixelMap);
+    EXPECT_EQ(ret, static_cast<int32_t>(E_IMAGE_ERRCODE)) << "Failed to handle invalid fd";
 }
 
 /**
@@ -1966,7 +2035,6 @@ HWTEST_F(WallpaperTest, WallpaperTest_StateAtomic001, TestSize.Level1)
         WallpaperService::ServiceRunningState::STATE_NOT_START) << "Failed to State";
 }
 /*********************   Wallpaper_service   *********************/
-
 /*********************   On & Off Branch Coverage   *********************/
 /**
  * @tc.name: On003
@@ -2284,5 +2352,81 @@ HWTEST_F(WallpaperTest, CloseWallpaperInfoFd_InvalidFd001, TestSize.Level1)
     EXPECT_EQ(infos[0].fd, -1);
 }
 /*********************   On & Off Branch Coverage   *********************/
+/*********************   GetImageSize   *********************/
+/**
+ * @tc.name: GetImageSize_OverInt32Max001
+ * @tc.desc: GetImageSize(3-param) with file size exceeding INT32_MAX, verify returns E_FILE_ERROR.
+ * @tc.type: FUNC
+ */
+HWTEST_F(WallpaperTest, GetImageSize_OverInt32Max001, TestSize.Level0)
+{
+    HILOG_INFO("GetImageSize_OverInt32Max001 begin");
+    std::shared_ptr<WallpaperService> wallpaperService = std::make_shared<WallpaperService>();
+    std::string largeFile = "/data/test/theme/wallpaper/large_over_int32max";
+    int32_t fd = open(largeFile.c_str(), O_CREAT | O_WRONLY | O_TRUNC, MODE);
+    ASSERT_GE(fd, 0) << "Failed to create test file";
+    ASSERT_EQ(ftruncate(fd, 2147483648LL), 0) << "Failed to set file size over INT32_MAX";
+    close(fd);
+    int32_t userId = DEFAULT_USERID;
+    WallpaperData wallpaperData(userId, largeFile);
+    wallpaperService->systemWallpaperMap_.InsertOrAssign(userId, wallpaperData);
+    int32_t size = 0;
+    ErrorCode ret = wallpaperService->GetImageSize(userId, WALLPAPER_SYSTEM, size);
+    EXPECT_EQ(ret, E_FILE_ERROR) << "Failed to handle file size over INT32_MAX";
+    remove(largeFile.c_str());
+}
+
+/**
+ * @tc.name: GetImageSize_OverInt32Max002
+ * @tc.desc: GetImageSize(5-param) with file size exceeding INT32_MAX, verify returns E_FILE_ERROR.
+ * @tc.type: FUNC
+ */
+HWTEST_F(WallpaperTest, GetImageSize_OverInt32Max002, TestSize.Level0)
+{
+    HILOG_INFO("GetImageSize_OverInt32Max002 begin");
+    std::shared_ptr<WallpaperService> wallpaperService = std::make_shared<WallpaperService>();
+    std::string largeFile = "/data/test/theme/wallpaper/large_over_int32max_5p";
+    int32_t fd = open(largeFile.c_str(), O_CREAT | O_WRONLY | O_TRUNC, MODE);
+    ASSERT_GE(fd, 0) << "Failed to create test file";
+    ASSERT_EQ(ftruncate(fd, 2147483648LL), 0) << "Failed to set file size over INT32_MAX";
+    close(fd);
+    int32_t userId = DEFAULT_USERID;
+    WallpaperData wallpaperData(userId, largeFile);
+    wallpaperService->systemWallpaperMap_.InsertOrAssign(userId, wallpaperData);
+    int32_t size = 0;
+    ErrorCode ret = wallpaperService->GetImageSize(userId, WALLPAPER_SYSTEM, size, NORMAL, PORT);
+    EXPECT_EQ(ret, E_FILE_ERROR) << "Failed to handle file size over INT32_MAX";
+    remove(largeFile.c_str());
+}
+
+/**
+ * @tc.name: GetImageSize_Fifo001
+ * @tc.desc: GetImageSize with FIFO file, fseek(SEEK_END) fails (fend != 0), cover branch fend != 0.
+ * @tc.type: FUNC
+ */
+HWTEST_F(WallpaperTest, GetImageSize_Fifo001, TestSize.Level0)
+{
+    HILOG_INFO("GetImageSize_Fifo001 begin");
+    std::shared_ptr<WallpaperService> wallpaperService = std::make_shared<WallpaperService>();
+    std::string fifoPath = "/data/test/theme/wallpaper/test_fifo";
+    remove(fifoPath.c_str());
+    ASSERT_EQ(mkfifo(fifoPath.c_str(), MODE), 0) << "Failed to create FIFO";
+    int32_t rfd = open(fifoPath.c_str(), O_RDONLY | O_NONBLOCK);
+    ASSERT_GE(rfd, 0) << "Failed to open FIFO reader";
+    int32_t wfd = open(fifoPath.c_str(), O_WRONLY | O_NONBLOCK);
+    ASSERT_GE(wfd, 0) << "Failed to open FIFO writer";
+    int32_t userId = DEFAULT_USERID;
+    WallpaperData wallpaperData(userId, fifoPath);
+    wallpaperService->systemWallpaperMap_.InsertOrAssign(userId, wallpaperData);
+    int32_t size = 0;
+    ErrorCode ret = wallpaperService->GetImageSize(userId, WALLPAPER_SYSTEM, size);
+    EXPECT_EQ(ret, E_FILE_ERROR) << "3-param: fseek failure should return E_FILE_ERROR";
+    ret = wallpaperService->GetImageSize(userId, WALLPAPER_SYSTEM, size, NORMAL, PORT);
+    EXPECT_EQ(ret, E_FILE_ERROR) << "5-param: fseek failure should return E_FILE_ERROR";
+    close(rfd);
+    close(wfd);
+    remove(fifoPath.c_str());
+}
+/*********************   GetImageSize   *********************/
 } // namespace WallpaperMgrService
 } // namespace OHOS
