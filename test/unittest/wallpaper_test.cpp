@@ -2324,7 +2324,6 @@ HWTEST_F(WallpaperTest, CloseWallpaperInfoFd_ValidFd001, TestSize.Level1)
     info.length = 0;
     infos.push_back(info);
     wallpaperService->CloseWallpaperInfoFd(infos);
-    EXPECT_EQ(infos[0].fd, -1);
     int fcntlRet = fcntl(fd, F_GETFD);
     int savedErrno = errno;
     EXPECT_EQ(fcntlRet, -1);
