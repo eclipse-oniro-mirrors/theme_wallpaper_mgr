@@ -25,6 +25,7 @@ copy_taihe_idl("copy_taihe") {
 }
 
 ohos_taihe("run_taihe") {
+  use_ats = true
   taihe_generated_file_path = "$taihe_generated_file_path"
   deps = [ ":copy_taihe" ]
   outputs = [
@@ -87,7 +88,7 @@ taihe_shared_library("wallpapermgr_ani") {
 
 generate_static_abc("wallpapermgr_abc") {
   base_url = "$taihe_generated_file_path"
-  files = [ "$taihe_generated_file_path/@ohos.wallpaper.ets" ]
+  files = [ "$taihe_generated_file_path/@ohos.wallpaper.ats" ]
   dst_file = "$target_out_dir/wallpapermgr.abc"
   is_boot_abc = "True"
   device_dst_file = "/system/framework/wallpapermgr.abc"
@@ -104,7 +105,7 @@ ohos_prebuilt_etc("wallpapermgr_etc") {
 
 generate_static_abc("wallpapermgr_framework_test") {
   base_url = "${wallpaper_path}/framework/ets/taihe/wallpapermgr/test"
-  files = [ "${wallpaper_path}/framework/ets/taihe/wallpapermgr/test/test_main.ets" ]
+  files = [ "${wallpaper_path}/framework/ets/taihe/wallpapermgr/test/test_main.ats" ]
   is_boot_abc = "True"
   device_dst_file = "/system/framework/wallpapermgr_framework_test.abc"
 }
