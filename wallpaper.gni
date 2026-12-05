@@ -35,4 +35,6 @@ declare_args() {
       defined(global_parts_info.theme_theme_mgr)) {
     theme_service = true
   }
+
+  wallpaper_mgr_multi_user_feature = false
 }

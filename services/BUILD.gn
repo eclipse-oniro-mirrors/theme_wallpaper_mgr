@@ -99,6 +99,9 @@ ohos_shared_library("wallpaper_service") {
       "src/wallpaper_extension_ability_death_recipient.cpp",
     ]
   }
+  if (wallpaper_mgr_multi_user_feature) {
+    defines += [ "WALLPAPER_MGR_MULTI_USER_FEATURE" ]
+  }
 
   subsystem_name = "theme"
   part_name = "wallpaper_mgr"
@@ -175,6 +178,9 @@ ohos_static_library("wallpaper_service_static") {
       "src/wallpaper_extension_ability_connection.cpp",
       "src/wallpaper_extension_ability_death_recipient.cpp",
     ]
+  }
+  if (wallpaper_mgr_multi_user_feature) {
+    defines += [ "WALLPAPER_MGR_MULTI_USER_FEATURE" ]
   }
 
   subsystem_name = "theme"

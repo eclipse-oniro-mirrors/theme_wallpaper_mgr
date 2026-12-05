@@ -2427,5 +2427,97 @@ HWTEST_F(WallpaperTest, GetImageSize_Fifo001, TestSize.Level0)
     remove(fifoPath.c_str());
 }
 /*********************   GetImageSize   *********************/
+
+/*********************   QueryActiveUserId   *********************/
+/**
+ * @tc.name: QueryActiveUserId001
+ * @tc.desc: Verify QueryActiveUserId returns a valid userId, consistent with system account state.
+ * @tc.type: FUNC
+ */
+HWTEST_F(WallpaperTest, QueryActiveUserId001, TestSize.Level1)
+{
+    HILOG_INFO("QueryActiveUserId001 begin");
+    std::shared_ptr<WallpaperService> wallpaperService = std::make_shared<WallpaperService>();
+    int32_t userId = wallpaperService->QueryActiveUserId();
+    std::vector<int32_t> ids;
+    ErrCode idsErrCode = AccountSA::OsAccountManager::QueryActiveOsAccountIds(ids);
+    if (idsErrCode == ERR_OK && !ids.empty()) {
+        EXPECT_GE(userId, 0) << "QueryActiveUserId should return a non-negative userId";
+    } else {
+        EXPECT_EQ(userId, 0) << "When QueryActiveOsAccountIds fails, should return DEFAULT_USER_ID";
+    }
+}
+
+#ifndef WALLPAPER_MGR_MULTI_USER_FEATURE
+/**
+ * @tc.name: QueryActiveUserId002
+ * @tc.desc: Verify QueryActiveUserId result is consistent with QueryActiveOsAccountIds.
+ * @tc.type: FUNC
+ */
+HWTEST_F(WallpaperTest, QueryActiveUserId002, TestSize.Level1)
+{
+    HILOG_INFO("QueryActiveUserId002 begin");
+    std::shared_ptr<WallpaperService> wallpaperService = std::make_shared<WallpaperService>();
+    int32_t userId = wallpaperService->QueryActiveUserId();
+    std::vector<int32_t> ids;
+    ErrCode errCode = AccountSA::OsAccountManager::QueryActiveOsAccountIds(ids);
+    ASSERT_EQ(errCode, ERR_OK);
+    ASSERT_FALSE(ids.empty());
+    EXPECT_EQ(userId, ids[0]) << "QueryActiveUserId should match QueryActiveOsAccountIds result";
+}
+#endif
+
+#ifdef WALLPAPER_MGR_MULTI_USER_FEATURE
+/**
+ * @tc.name: QueryActiveUserId003
+ * @tc.desc: Branch coverage: callingUserid > 0 -> return callingUserid;
+ *           callingUserid <= 0 -> fallback to QueryActiveOsAccountIds.
+ * @tc.type: FUNC
+ */
+HWTEST_F(WallpaperTest, QueryActiveUserId003, TestSize.Level1)
+{
+    HILOG_INFO("QueryActiveUserId003 begin");
+    constexpr int32_t UID_USER_ID_BASE = 200000;
+    int32_t callingUserid = static_cast<int32_t>(IPCSkeleton::GetCallingAppUid() / UID_USER_ID_BASE);
+    std::shared_ptr<WallpaperService> wallpaperService = std::make_shared<WallpaperService>();
+    int32_t queryUserId = wallpaperService->QueryActiveUserId();
+    if (callingUserid > 0) {
+        EXPECT_EQ(queryUserId, callingUserid)
+            << "When callingUserid > 0, QueryActiveUserId should return callingUserid directly";
+    } else {
+        std::vector<int32_t> ids;
+        ErrCode idsErrCode = AccountSA::OsAccountManager::QueryActiveOsAccountIds(ids);
+        if (idsErrCode == ERR_OK && !ids.empty()) {
+            EXPECT_EQ(queryUserId, ids[0])
+                << "When callingUserid <= 0, should fall back to QueryActiveOsAccountIds";
+        } else {
+            EXPECT_EQ(queryUserId, 0)
+                << "When callingUserid <= 0 and QueryActiveOsAccountIds fails, should return DEFAULT_USER_ID";
+        }
+    }
+}
+
+/**
+ * @tc.name: QueryActiveUserId004
+ * @tc.desc: Branch coverage: QueryActiveOsAccountIds fallback path result consistency.
+ * @tc.type: FUNC
+ */
+HWTEST_F(WallpaperTest, QueryActiveUserId004, TestSize.Level1)
+{
+    HILOG_INFO("QueryActiveUserId004 begin");
+    std::shared_ptr<WallpaperService> wallpaperService = std::make_shared<WallpaperService>();
+    int32_t queryUserId = wallpaperService->QueryActiveUserId();
+    std::vector<int32_t> ids;
+    ErrCode idsErrCode = AccountSA::OsAccountManager::QueryActiveOsAccountIds(ids);
+    if (idsErrCode == ERR_OK && !ids.empty()) {
+        EXPECT_EQ(queryUserId, ids[0])
+            << "When QueryActiveOsAccountIds succeeds, QueryActiveUserId should return ids[0]";
+    } else {
+        EXPECT_EQ(queryUserId, 0)
+            << "When QueryActiveOsAccountIds fails, QueryActiveUserId should return DEFAULT_USER_ID";
+    }
+}
+#endif
+/*********************   QueryActiveUserId   *********************/
 } // namespace WallpaperMgrService
 } // namespace OHOS

@@ -16,6 +16,7 @@
         "SystemCapability.MiscServices.Wallpaper"
       ],
       "features": [
+        "wallpaper_mgr_multi_user_feature"
       ],
       "adapted_system_type": [
         "standard"

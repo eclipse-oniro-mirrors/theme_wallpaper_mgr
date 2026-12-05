@@ -37,6 +37,11 @@ ohos_unittest("wallpaper_test") {
     "${wallpaper_path}/test/unittest/mock"
   ]
   
+  defines = []
+  if (wallpaper_mgr_multi_user_feature) {
+    defines += [ "WALLPAPER_MGR_MULTI_USER_FEATURE" ]
+  }
+
   deps = [
     "${utils_path}:wallpaper_utils",
     "${wallpaper_path}/frameworks/native:wallpapermanager_static",

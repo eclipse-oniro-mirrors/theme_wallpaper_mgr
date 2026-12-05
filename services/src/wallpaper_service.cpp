@@ -137,6 +137,10 @@ constexpr int32_t DEFAULT_VALUE = -1;
 constexpr int32_t CONNECT_EXTENSION_MAX_RETRY_TIMES = 50;
 #endif
 
+#ifdef WALLPAPER_MGR_MULTI_USER_FEATURE
+constexpr uint64_t UID_USER_ID_BASE = 200000;
+#endif
+
 std::shared_ptr<AppExecFwk::EventHandler> WallpaperService::serviceHandler_;
 
 WallpaperService::WallpaperService(int32_t systemAbilityId, bool runOnCreate)
@@ -1349,10 +1353,18 @@ ErrorCode WallpaperService::GetImageSize(int32_t userId, WallpaperType wallpaper
 
 int32_t WallpaperService::QueryActiveUserId()
 {
+    ErrCode errCode;
     std::vector<int32_t> ids;
-    ErrCode errCode = AccountSA::OsAccountManager::QueryActiveOsAccountIds(ids);
+#ifdef WALLPAPER_MGR_MULTI_USER_FEATURE
+    int32_t callingUserid = static_cast<int32_t>(IPCSkeleton::GetCallingAppUid() / UID_USER_ID_BASE);
+    if (callingUserid > 0) {
+        return callingUserid;
+    }
+    HILOG_ERROR("GetCallingAppUid invalid, callingUserid: %{public}d", callingUserid);
+#endif
+    errCode = AccountSA::OsAccountManager::QueryActiveOsAccountIds(ids);
     if (errCode != ERR_OK || ids.empty()) {
-        HILOG_ERROR("Query active userid failed, errCode: %{public}d,", errCode);
+        HILOG_ERROR("Query active userid failed, errCode: %{public}d", errCode);
         return DEFAULT_USER_ID;
     }
     return ids[0];
