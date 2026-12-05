@@ -23,7 +23,7 @@ int32_t WallpaperServiceCbProxy::OnCall(const int32_t wallpaperType)
     HILOG_INFO("WallpaperServiceCbProxy::OnCall start.");
     MessageParcel data;
     MessageParcel reply;
-    MessageOption option;
+    MessageOption option = { MessageOption::TF_ASYNC };
 
     if (!data.WriteInterfaceToken(GetDescriptor())) {
         HILOG_ERROR("Failed to write parcelable!");
