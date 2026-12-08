@@ -28,7 +28,7 @@ void WallpaperEventListenerProxy::OnColorsChange(const std::vector<uint64_t> &co
     HILOG_DEBUG("WallpaperEventListenerProxy::OnColorsChange Start.");
     MessageParcel data;
     MessageParcel reply;
-    MessageOption option;
+    MessageOption option = { MessageOption::TF_ASYNC };
     if (!data.WriteInterfaceToken(WallpaperEventListenerProxy::GetDescriptor())) {
         HILOG_ERROR("write descriptor failed!");
         return;
@@ -55,7 +55,7 @@ void WallpaperEventListenerProxy::OnWallpaperChange(
     HILOG_DEBUG("WallpaperEventListenerProxy::OnWallpaperChange Start.");
     MessageParcel data;
     MessageParcel reply;
-    MessageOption option;
+    MessageOption option = { MessageOption::TF_ASYNC };
     if (!data.WriteInterfaceToken(WallpaperEventListenerProxy::GetDescriptor())) {
         HILOG_ERROR("write descriptor failed!");
         return;
