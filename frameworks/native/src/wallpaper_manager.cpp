@@ -40,10 +40,12 @@
 #include "iservice_registry.h"
 #include "iwallpaper_service.h"
 #include "system_ability_definition.h"
+#include "system_ability_load_callback_stub.h"
 #include "wallpaper_manager.h"
 #include "wallpaper_picture_info_by_parcel.h"
 #include "wallpaper_rawdata.h"
 #include "wallpaper_service_cb_stub.h"
+#include "wallpaper_service_load_callback.h"
 #include "wallpaper_service_proxy.h"
 namespace OHOS {
 using namespace MiscServices;
@@ -54,7 +56,6 @@ constexpr int32_t MAX_VIDEO_SIZE = 104857600;
 constexpr int32_t MAX_RETRY_TIMES = 10;
 constexpr int32_t TIME_INTERVAL = 500000;
 constexpr int32_t BASE_NUMBER = 10;
-constexpr int32_t LOAD_TIME = 4;
 constexpr mode_t MODE = 0660;
 
 using namespace OHOS::Media;
@@ -111,11 +112,16 @@ sptr<IWallpaperService> WallpaperManager::GetService()
     sptr<IRemoteObject> object = samgr->CheckSystemAbility(WALLPAPER_MANAGER_SERVICE_ID);
     if (object == nullptr) {
         HILOG_ERROR("Check wallpaper object from samgr failed!");
-        object = samgr->LoadSystemAbility(WALLPAPER_MANAGER_SERVICE_ID, LOAD_TIME);
-        if (object == nullptr) {
-            HILOG_ERROR("Load samgr failed!");
+        sptr<WallpaperServiceLoadCallback> loadCallback = new (std::nothrow) WallpaperServiceLoadCallback();
+        if (loadCallback == nullptr) {
+            HILOG_ERROR("Create load callback failed!");
             return nullptr;
         }
+        int32_t errCode = samgr->LoadSystemAbility(WALLPAPER_MANAGER_SERVICE_ID, loadCallback);
+        if (errCode != ERR_OK) {
+            HILOG_ERROR("Load wallpaper system ability failed, err: %{public}d", errCode);
+        }
+        return nullptr;
     }
     
     if (deathRecipient_ == nullptr) {
