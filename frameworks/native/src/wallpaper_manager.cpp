@@ -773,7 +773,6 @@ ErrorCode WallpaperManager::SetAllWallpapers(std::vector<WallpaperInfo> allWallp
     }
     WallpaperPictureInfoByParcel wallpaperPictureInfoByParcel;
     WallpaperPictureInfo wallpaperPictureInfo;
-    std::vector<int32_t> fdVector;
     ErrorCode wallpaperCode;
     for (const auto &wallpaperInfo : allWallpaperInfos) {
         std::string fileRealPath;
@@ -789,12 +788,11 @@ ErrorCode WallpaperManager::SetAllWallpapers(std::vector<WallpaperInfo> allWallp
             return wallpaperCode;
         }
         wallpaperPictureInfoByParcel.wallpaperPictureInfo_.push_back(wallpaperPictureInfo);
-        fdVector.push_back(wallpaperPictureInfo.fd);
     }
 
     StartAsyncTrace(HITRACE_TAG_MISC, "SetAllWallpapers", static_cast<int32_t>(TraceTaskId::SET_ALL_WALLPAPERS));
     ErrorCode wallpaperErrorCode = ConvertIntToErrorCode(
-        wallpaperServerProxy->SetAllWallpapers(wallpaperPictureInfoByParcel, wallpaperType, fdVector));
+        wallpaperServerProxy->SetAllWallpapers(wallpaperPictureInfoByParcel, wallpaperType));
     if (wallpaperErrorCode == E_OK) {
         CloseWallpaperFd(wallpaperType);
     }

@@ -66,8 +66,8 @@ public:
     ~WallpaperService();
 
     ErrCode SetWallpaper(int fd, int32_t wallpaperType, int32_t length) override;
-    ErrCode SetAllWallpapers(const WallpaperPictureInfoByParcel &wallpaperPictureInfoByParcel, int32_t wallpaperType,
-        const std::vector<int> &fdVector) override;
+    ErrCode SetAllWallpapers(
+        const WallpaperPictureInfoByParcel &wallpaperPictureInfoByParcel, int32_t wallpaperType) override;
     ErrCode SetWallpaperByPixelMap(const WallpaperRawData &wallpaperRawdata, int32_t wallpaperType) override;
     ErrCode GetPixelMap(int32_t wallpaperType, int32_t &size, int &fd) override;
     ErrCode GetCorrespondWallpaper(
@@ -187,7 +187,6 @@ private:
     int32_t GetCorrespondWallpaperParcel(MessageParcel &data, MessageParcel &reply);
     int32_t GetFileParcel(MessageParcel &data, MessageParcel &reply);
     int32_t SetwallpaperByPixelMapParcel(MessageParcel &data, MessageParcel &reply, bool isSystemApi);
-    void CloseVectorFd(const std::vector<int> &fdVector);
     void CloseWallpaperInfoFd(const std::vector<WallpaperPictureInfo> &wallpaperPictureInfo);
     bool WriteWallpapercfgFile(char *wallpaperJson, int32_t userId);
     bool EnsureWallpaperDir(int32_t userId, WallpaperType wallpaperType);

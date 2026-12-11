@@ -44,12 +44,10 @@ public:
         return 0;
     }
 
-    ErrCode SetAllWallpapers(const WallpaperPictureInfoByParcel &allWallpaperPictures, int32_t wallpaperType,
-        const std::vector<int> &fdVector) override
+    ErrCode SetAllWallpapers(const WallpaperPictureInfoByParcel &allWallpaperPictures, int32_t wallpaperType) override
     {
         (void)allWallpaperPictures;
         (void)wallpaperType;
-        (void)fdVector;
         return 0;
     }
 
