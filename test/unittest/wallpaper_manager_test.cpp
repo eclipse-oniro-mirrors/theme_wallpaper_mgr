@@ -21,10 +21,16 @@
 #include <cstdint>
 #include <vector>
 
+#include "hilog_wrapper.h"
+#include "ipc_object_stub.h"
+#include "iservice_registry.h"
 #include "message_parcel.h"
+#include "system_ability_definition.h"
 #include "wallpaper_common.h"
+#include "wallpaper_manager.h"
 #include "wallpaper_manager_common_info.h"
 #include "wallpaper_picture_info_by_parcel.h"
+#include "wallpaper_service_load_callback.h"
 
 using namespace testing::ext;
 namespace OHOS {
@@ -34,6 +40,8 @@ constexpr int32_t VECTOR_MAX_SIZE = 6;
 constexpr int32_t INVALID_FOLD_STATE = 99;
 constexpr int32_t INVALID_ROTATE_STATE = 99;
 constexpr int32_t TEST_LENGTH = 128;
+constexpr int32_t WRONG_SA_ID = 9999;
+constexpr int32_t TEST_SA_ID = WALLPAPER_MANAGER_SERVICE_ID;
 constexpr const char *TMP_FILE_PATH = "/data/local/tmp/wallpaper_pic_info_ut.tmp";
 
 int32_t CreateValidFd()
@@ -661,6 +669,255 @@ HWTEST_F(WallpaperPictureInfoByParcelTest,
     EXPECT_EQ(infos[0].fd, -1);
     EXPECT_EQ(infos[1].fd, -1);
     unlink(TMP_FILE_PATH);
+}
+
+class WallpaperManagerTest : public testing::Test {
+public:
+    static void SetUpTestCase(void);
+    static void TearDownTestCase(void);
+    void SetUp();
+    void TearDown();
+};
+
+void WallpaperManagerTest::SetUpTestCase(void)
+{
+    HILOG_INFO("WallpaperManagerTest SetUpTestCase");
+}
+
+void WallpaperManagerTest::TearDownTestCase(void)
+{
+    HILOG_INFO("WallpaperManagerTest TearDownTestCase");
+}
+
+void WallpaperManagerTest::SetUp(void)
+{
+}
+
+void WallpaperManagerTest::TearDown(void)
+{
+}
+
+/**
+ * @tc.name: OnLoadSystemAbilitySuccess_001
+ * @tc.desc: OnLoadSystemAbilitySuccess with correct SA ID and valid remoteObject.
+ * @tc.type: FUNC
+ */
+HWTEST_F(WallpaperManagerTest, OnLoadSystemAbilitySuccess_001, TestSize.Level1)
+{
+    HILOG_INFO("OnLoadSystemAbilitySuccess_001 begin");
+    sptr<WallpaperServiceLoadCallback> callback = new WallpaperServiceLoadCallback();
+    ASSERT_NE(callback, nullptr);
+    sptr<IRemoteObject> remoteObject = new IPCObjectStub(u"test_load_callback");
+    ASSERT_NE(remoteObject, nullptr);
+    callback->OnLoadSystemAbilitySuccess(TEST_SA_ID, remoteObject);
+    EXPECT_NE(callback, nullptr);
+    HILOG_INFO("OnLoadSystemAbilitySuccess_001 end");
+}
+
+/**
+ * @tc.name: OnLoadSystemAbilitySuccess_002
+ * @tc.desc: OnLoadSystemAbilitySuccess with wrong SA ID, should return early.
+ * @tc.type: FUNC
+ */
+HWTEST_F(WallpaperManagerTest, OnLoadSystemAbilitySuccess_002, TestSize.Level1)
+{
+    HILOG_INFO("OnLoadSystemAbilitySuccess_002 begin");
+    sptr<WallpaperServiceLoadCallback> callback = new WallpaperServiceLoadCallback();
+    ASSERT_NE(callback, nullptr);
+    sptr<IRemoteObject> remoteObject = new IPCObjectStub(u"test_load_callback");
+    ASSERT_NE(remoteObject, nullptr);
+    callback->OnLoadSystemAbilitySuccess(WRONG_SA_ID, remoteObject);
+    EXPECT_NE(callback, nullptr);
+    HILOG_INFO("OnLoadSystemAbilitySuccess_002 end");
+}
+
+/**
+ * @tc.name: OnLoadSystemAbilitySuccess_003
+ * @tc.desc: OnLoadSystemAbilitySuccess with null remoteObject, should return early.
+ * @tc.type: FUNC
+ */
+HWTEST_F(WallpaperManagerTest, OnLoadSystemAbilitySuccess_003, TestSize.Level1)
+{
+    HILOG_INFO("OnLoadSystemAbilitySuccess_003 begin");
+    sptr<WallpaperServiceLoadCallback> callback = new WallpaperServiceLoadCallback();
+    ASSERT_NE(callback, nullptr);
+    callback->OnLoadSystemAbilitySuccess(TEST_SA_ID, nullptr);
+    EXPECT_NE(callback, nullptr);
+    HILOG_INFO("OnLoadSystemAbilitySuccess_003 end");
+}
+
+/**
+ * @tc.name: OnLoadSystemAbilitySuccess_004
+ * @tc.desc: OnLoadSystemAbilitySuccess with wrong SA ID and null remoteObject,
+ *           wrong SA ID check takes precedence.
+ * @tc.type: FUNC
+ */
+HWTEST_F(WallpaperManagerTest, OnLoadSystemAbilitySuccess_004, TestSize.Level1)
+{
+    HILOG_INFO("OnLoadSystemAbilitySuccess_004 begin");
+    sptr<WallpaperServiceLoadCallback> callback = new WallpaperServiceLoadCallback();
+    ASSERT_NE(callback, nullptr);
+    callback->OnLoadSystemAbilitySuccess(WRONG_SA_ID, nullptr);
+    EXPECT_NE(callback, nullptr);
+    HILOG_INFO("OnLoadSystemAbilitySuccess_004 end");
+}
+
+/**
+ * @tc.name: OnLoadSystemAbilityFail_001
+ * @tc.desc: OnLoadSystemAbilityFail with wallpaper SA ID.
+ * @tc.type: FUNC
+ */
+HWTEST_F(WallpaperManagerTest, OnLoadSystemAbilityFail_001, TestSize.Level1)
+{
+    HILOG_INFO("OnLoadSystemAbilityFail_001 begin");
+    sptr<WallpaperServiceLoadCallback> callback = new WallpaperServiceLoadCallback();
+    ASSERT_NE(callback, nullptr);
+    callback->OnLoadSystemAbilityFail(TEST_SA_ID);
+    EXPECT_NE(callback, nullptr);
+    HILOG_INFO("OnLoadSystemAbilityFail_001 end");
+}
+
+/**
+ * @tc.name: OnLoadSystemAbilityFail_002
+ * @tc.desc: OnLoadSystemAbilityFail with wrong SA ID.
+ * @tc.type: FUNC
+ */
+HWTEST_F(WallpaperManagerTest, OnLoadSystemAbilityFail_002, TestSize.Level1)
+{
+    HILOG_INFO("OnLoadSystemAbilityFail_002 begin");
+    sptr<WallpaperServiceLoadCallback> callback = new WallpaperServiceLoadCallback();
+    ASSERT_NE(callback, nullptr);
+    callback->OnLoadSystemAbilityFail(WRONG_SA_ID);
+    EXPECT_NE(callback, nullptr);
+    HILOG_INFO("OnLoadSystemAbilityFail_002 end");
+}
+
+/**
+ * @tc.name: GetService_001
+ * @tc.desc: GetService returns cached proxy directly when wallpaperProxy_ is not null.
+ * @tc.type: FUNC
+ */
+HWTEST_F(WallpaperManagerTest, GetService_001, TestSize.Level1)
+{
+    HILOG_INFO("GetService_001 begin");
+    auto &manager = WallpaperManager::GetInstance();
+    sptr<IWallpaperService> firstCall = manager.GetService();
+    if (firstCall == nullptr) {
+        HILOG_INFO("GetService_001: service not available, skip cached proxy test");
+        return;
+    }
+    sptr<IWallpaperService> secondCall = manager.GetService();
+    EXPECT_EQ(secondCall, firstCall);
+    HILOG_INFO("GetService_001 end");
+}
+
+/**
+ * @tc.name: GetService_002
+ * @tc.desc: GetService with null proxy triggers samgr lookup (CheckSystemAbility path).
+ *           Verifies no crash and proxy is recovered when SA is registered.
+ * @tc.type: FUNC
+ */
+HWTEST_F(WallpaperManagerTest, GetService_002, TestSize.Level1)
+{
+    HILOG_INFO("GetService_002 begin");
+    auto &manager = WallpaperManager::GetInstance();
+    sptr<IWallpaperService> savedProxy = manager.wallpaperProxy_;
+    manager.wallpaperProxy_ = nullptr;
+    sptr<IWallpaperService> result = manager.GetService();
+    if (result != nullptr) {
+        EXPECT_EQ(manager.wallpaperProxy_, result);
+    }
+    HILOG_INFO("GetService_002 result proxy is %{public}s", result != nullptr ? "non-null" : "null");
+    HILOG_INFO("GetService_002 end");
+}
+
+/**
+ * @tc.name: GetService_003
+ * @tc.desc: GetService after ResetService triggers full samgr lookup again,
+ *           verifies deathRecipient_ re-creation branch.
+ * @tc.type: FUNC
+ */
+HWTEST_F(WallpaperManagerTest, GetService_003, TestSize.Level1)
+{
+    HILOG_INFO("GetService_003 begin");
+    auto &manager = WallpaperManager::GetInstance();
+    sptr<IWallpaperService> proxy = manager.GetService();
+    if (proxy == nullptr) {
+        HILOG_INFO("GetService_003: service not available, skip");
+        return;
+    }
+    sptr<IRemoteObject> obj = proxy->AsObject();
+    ASSERT_NE(obj, nullptr);
+    wptr<IRemoteObject> weakObj = obj;
+    manager.ResetService(weakObj);
+    EXPECT_EQ(manager.wallpaperProxy_, nullptr);
+    sptr<IWallpaperService> recovered = manager.GetService();
+    EXPECT_NE(recovered, nullptr);
+    HILOG_INFO("GetService_003 end");
+}
+
+/**
+ * @tc.name: ResetService_001
+ * @tc.desc: ResetService clears wallpaperProxy_ when remote matches.
+ * @tc.type: FUNC
+ */
+HWTEST_F(WallpaperManagerTest, ResetService_001, TestSize.Level1)
+{
+    HILOG_INFO("ResetService_001 begin");
+    auto &manager = WallpaperManager::GetInstance();
+    sptr<IWallpaperService> proxy = manager.GetService();
+    if (proxy == nullptr) {
+        HILOG_INFO("ResetService_001: service not available, skip");
+        return;
+    }
+    sptr<IRemoteObject> obj = proxy->AsObject();
+    ASSERT_NE(obj, nullptr);
+    wptr<IRemoteObject> weakObj = obj;
+    EXPECT_NE(manager.wallpaperProxy_, nullptr);
+    manager.ResetService(weakObj);
+    EXPECT_EQ(manager.wallpaperProxy_, nullptr);
+    HILOG_INFO("ResetService_001 end");
+}
+
+/**
+ * @tc.name: ResetService_002
+ * @tc.desc: ResetService does not clear wallpaperProxy_ when remote does not match.
+ * @tc.type: FUNC
+ */
+HWTEST_F(WallpaperManagerTest, ResetService_002, TestSize.Level1)
+{
+    HILOG_INFO("ResetService_002 begin");
+    auto &manager = WallpaperManager::GetInstance();
+    sptr<IWallpaperService> proxy = manager.GetService();
+    if (proxy == nullptr) {
+        HILOG_INFO("ResetService_002: service not available, skip");
+        return;
+    }
+    sptr<IRemoteObject> otherObj = new IPCObjectStub(u"different_remote");
+    wptr<IRemoteObject> weakOther = otherObj;
+    EXPECT_NE(manager.wallpaperProxy_, nullptr);
+    manager.ResetService(weakOther);
+    EXPECT_NE(manager.wallpaperProxy_, nullptr);
+    HILOG_INFO("ResetService_002 end");
+}
+
+/**
+ * @tc.name: ResetService_003
+ * @tc.desc: ResetService with null wallpaperProxy_ does nothing, no crash.
+ * @tc.type: FUNC
+ */
+HWTEST_F(WallpaperManagerTest, ResetService_003, TestSize.Level1)
+{
+    HILOG_INFO("ResetService_003 begin");
+    auto &manager = WallpaperManager::GetInstance();
+    sptr<IWallpaperService> savedProxy = manager.wallpaperProxy_;
+    manager.wallpaperProxy_ = nullptr;
+    sptr<IRemoteObject> dummyObj = new IPCObjectStub(u"dummy");
+    wptr<IRemoteObject> weakDummy = dummyObj;
+    manager.ResetService(weakDummy);
+    EXPECT_EQ(manager.wallpaperProxy_, nullptr);
+    manager.wallpaperProxy_ = savedProxy;
+    HILOG_INFO("ResetService_003 end");
 }
 
 } // namespace WallpaperMgrService

@@ -166,10 +166,10 @@ ohos_unittest("wallpaper_cjson_mock_test") {
   ]
 }
 
-ohos_unittest("wallpaper_picture_info_test") {
+ohos_unittest("wallpaper_manager_test") {
   testonly = true
-  module_out_path = "wallpaper_mgr/wallpaper_mgr/wallpaper_picture_info_test"
-  sources = [ "unittest/wallpaper_picture_info_test.cpp" ]
+  module_out_path = "wallpaper_mgr/wallpaper_mgr/wallpaper_manager_test"
+  sources = [ "unittest/wallpaper_manager_test.cpp" ]
 
   cflags = [
     "-fno-access-control",  # Ignore Private Member Access Control
@@ -183,12 +183,18 @@ ohos_unittest("wallpaper_picture_info_test") {
   deps = [
     "${utils_path}:wallpaper_utils",
     "${wallpaper_path}/frameworks/native:wallpapermanager_static",
+    "${wallpaper_path}/services:wallpaper_service_static",
   ]
   external_deps = [
-    "bounds_checking_function:libsec_shared",
     "c_utils:utils",
     "hilog:libhilog",
+    "hitrace:hitrace_meter",
+    "image_framework:image",
+    "image_framework:image_native",
     "ipc:ipc_single",
+    "player_framework:media_client",
+    "media_foundation:media_foundation",
+    "safwk:system_ability_fwk",
     "samgr:samgr_proxy",
   ]
 }
@@ -200,9 +206,9 @@ group("unittest") {
 
   deps += [
     ":wallpaper_dfx_test",
+    ":wallpaper_manager_test",
     ":wallpaper_permission_test",
     ":wallpaper_test",
     ":wallpaper_cjson_mock_test",
-    ":wallpaper_picture_info_test",
   ]
 }
