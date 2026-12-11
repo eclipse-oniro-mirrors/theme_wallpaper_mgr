@@ -1766,16 +1766,6 @@ std::string WallpaperService::GetExistFilePath(const std::string &filePath)
     return filePath;
 }
 
-void WallpaperService::CloseVectorFd(const std::vector<int> &fdVector)
-{
-    for (auto &fd : fdVector) {
-        if (fd >= 0) {
-            fdsan_exchange_owner_tag(fd, 0, WP_DOMAIN);
-            fdsan_close_with_tag(fd, WP_DOMAIN);
-        }
-    }
-}
-
 void WallpaperService::CloseWallpaperInfoFd(const std::vector<WallpaperPictureInfo> &wallpaperPictureInfo)
 {
     for (auto &wallpaperInfo : wallpaperPictureInfo) {
@@ -1798,33 +1788,27 @@ void WallpaperService::UpdateWallpaperMap(
 }
 
 ErrCode WallpaperService::SetAllWallpapers(const WallpaperPictureInfoByParcel &wallpaperPictureInfoByParcel,
-    int32_t wallpaperType, const std::vector<int> &fdVector)
+    int32_t wallpaperType)
 {
     if (!IsSystemApp() && !IsNativeSa()) {
         HILOG_ERROR("Is not SystemApp or NativeSA.");
-        CloseVectorFd(fdVector);
+        CloseWallpaperInfoFd(wallpaperPictureInfoByParcel.wallpaperPictureInfo_);
         return E_NOT_SYSTEM_APP;
     }
     if (!CheckCallingPermission(WALLPAPER_PERMISSION_NAME_SET_WALLPAPER)) {
         HILOG_ERROR("SetWallpaper no set permission.");
-        CloseVectorFd(fdVector);
+        CloseWallpaperInfoFd(wallpaperPictureInfoByParcel.wallpaperPictureInfo_);
         return E_NO_PERMISSION;
     }
-    StartAsyncTrace(HITRACE_TAG_MISC, "SetAllWallpapers", static_cast<int32_t>(TraceTaskId::SET_ALL_WALLPAPERS));
-    std::vector<WallpaperPictureInfo> wallpaperPictureInfo;
-    wallpaperPictureInfo = wallpaperPictureInfoByParcel.wallpaperPictureInfo_;
-    if (wallpaperPictureInfo.size() != fdVector.size() || fdVector.size() == 0) {
-        HILOG_ERROR("wallpaperPictureInfo size = %{public}zu and fdVector size = %{public}zu is inconsistent",
-            wallpaperPictureInfo.size(), fdVector.size());
-        CloseVectorFd(fdVector);
+    if (wallpaperPictureInfoByParcel.wallpaperPictureInfo_.empty()) {
+        HILOG_ERROR("wallpaperPictureInfo is empty");
         return E_DEAL_FAILED;
     }
-    for (std::size_t i = 0; i < fdVector.size(); ++i) {
-        wallpaperPictureInfo[i].fd = fdVector[i];
-    }
-    ErrorCode wallpaperErrorCode = SetAllWallpapers(wallpaperPictureInfo, wallpaperType, PICTURE);
+    StartAsyncTrace(HITRACE_TAG_MISC, "SetAllWallpapers", static_cast<int32_t>(TraceTaskId::SET_ALL_WALLPAPERS));
+    ErrorCode wallpaperErrorCode =
+        SetAllWallpapers(wallpaperPictureInfoByParcel.wallpaperPictureInfo_, wallpaperType, PICTURE);
     FinishAsyncTrace(HITRACE_TAG_MISC, "SetAllWallpapers", static_cast<int32_t>(TraceTaskId::SET_ALL_WALLPAPERS));
-    CloseWallpaperInfoFd(wallpaperPictureInfo);
+    CloseWallpaperInfoFd(wallpaperPictureInfoByParcel.wallpaperPictureInfo_);
     return wallpaperErrorCode;
 }
 

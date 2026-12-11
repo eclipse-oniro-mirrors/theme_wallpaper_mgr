@@ -86,9 +86,7 @@ void WallpaperManagerProxyFuzzTest(FuzzedDataProvider &provider)
     wallpaperPictureInfo.fd = fd;
     wallpaperPictureInfo.length = length;
     wallpaperPictureInfoByParcel.wallpaperPictureInfo_.push_back(wallpaperPictureInfo);
-    std::vector<int32_t> fdVector;
-    fdVector.push_back(fd);
-    wallpaperProxy->SetAllWallpapers(wallpaperPictureInfoByParcel, wallpaperType, fdVector);
+    wallpaperProxy->SetAllWallpapers(wallpaperPictureInfoByParcel, wallpaperType);
 
     int32_t foldState = 0;
     int32_t rotateState = 0;

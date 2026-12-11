@@ -21,7 +21,7 @@ interface OHOS.WallpaperMgrService.IWallpaperCallback;
 
 interface OHOS.WallpaperMgrService.IWallpaperService {
     void SetWallpaper([in] FileDescriptorSan fd, [in] int wallpaperType, [in] int length);
-    void SetAllWallpapers([in] WallpaperPictureInfoByParcel allWallpaperPictures, [in] int wallpaperType, [in] FileDescriptorSan[] fdVector);
+    void SetAllWallpapers([in] WallpaperPictureInfoByParcel allWallpaperPictures, [in] int wallpaperType);
     void SetWallpaperByPixelMap([in] WallpaperRawData wallpaperRawdata, [in] int wallpaperType);
     void GetPixelMap([in] int wallpaperType, [out] int size, [out] FileDescriptorSan fd);
     void GetCorrespondWallpaper([in] int wallpaperType, [in] int foldState, [in] int rotateState, [out] int size, [out] FileDescriptorSan fd);
